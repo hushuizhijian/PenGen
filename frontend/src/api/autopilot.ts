@@ -1,4 +1,4 @@
-import api from "./index";
+import api, { buildBackendUrl } from "./index";
 import type { AutopilotSession } from "../types";
 
 export async function startAutopilot(projectId: string): Promise<AutopilotSession> {
@@ -15,5 +15,5 @@ export async function resumeAutopilot(projectId: string): Promise<void> {
 }
 
 export function getAutopilotStreamUrl(projectId: string): string {
-  return `/api/projects/${projectId}/autopilot/stream`;
+  return buildBackendUrl(`/api/projects/${projectId}/autopilot/stream`);
 }

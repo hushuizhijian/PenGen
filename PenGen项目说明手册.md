@@ -570,6 +570,50 @@ npm run dev
 | `http://127.0.0.1:8006/docs` | OpenAPI 交互文档（utoipa / Swagger） |
 | `http://localhost:3001`      | 前端开发服务器                       |
 
+### 6.4 Cloudflare Pages + Render 分开部署
+
+**部署目标**：
+
+- 前端：Cloudflare Pages，域名示例 `https://pengen.pages.dev`
+- 后端：Render Web Service，域名示例 `https://pengen.onrender.com`
+
+**后端（Render）关键点**：
+
+1. 仓库根目录包含 `Dockerfile`，Render 选择 `Web Service` + `Docker`
+2. Rust 依赖 `lance-encoding` 在构建阶段需要 `protoc`
+3. `Dockerfile` 的 builder 阶段必须安装：
+   - `protobuf-compiler`
+   - `ca-certificates`
+4. 本项目后端启动代码已兼容 Render，优先读取 `PORT` 环境变量监听端口
+5. Render 部署成功后先验证：
+
+```bash
+GET https://<your-render-service>.onrender.com/health
+```
+
+若返回 `OK`，说明后端已正常启动。
+
+**本次 Render 报错根因**：
+
+- 错误表现：`lance-encoding` 自定义构建脚本失败，日志出现 `Could not find protoc`
+- 根因：构建镜像内未安装 Protocol Buffers 编译器
+- 修复方式：在 `Dockerfile` 的 `FROM rust:1.75 AS builder` 阶段执行 `apt-get update` 并安装 `protobuf-compiler`
+
+**前端（Cloudflare Pages）关键点**：
+
+1. `frontend/` 继续独立构建部署
+2. 本地开发时仍使用 Vite 代理 `/api -> http://127.0.0.1:8006`
+3. 生产环境不能继续依赖相对路径 `/api`
+4. 生产环境必须配置 `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
+5. 前端普通 API 与 SSE 地址都要复用该基地址
+
+**推荐部署顺序**：
+
+1. 先修复 Render Docker 构建问题
+2. Render 成功上线后验证 `/health`
+3. 再去 Cloudflare Pages 设置 `VITE_API_BASE_URL`
+4. 重新构建 Pages 并进行联调
+
 ---
 
 ## 七、环境变量配置
@@ -611,6 +655,19 @@ npm run dev
 | `SERVER_PORT`     | 服务监听端口（默认：`8006`）      |
 | `CORS_ORIGINS`    | 允许的前端域名，逗号分隔            |
 | `MAX_RETRY_COUNT` | 自动审阅失败最大重试次数（默认：3） |
+
+### 7.5 前端生产环境变量（Cloudflare Pages）
+
+| 变量                  | 说明                                                                |
+| --------------------- | ------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | 前端生产环境使用的后端根地址，例如 `https://pengen.onrender.com` |
+
+**说明**：
+
+- 本地开发阶段可不配置 `VITE_API_BASE_URL`，前端继续走 Vite 代理
+- 生产部署到 Cloudflare Pages 时必须配置 `VITE_API_BASE_URL`
+- 代码内部会自动拼接 `/api/...` 与 `/api/projects/{id}/autopilot/stream`
+- `VITE_API_BASE_URL` 不要以 `/` 结尾，避免产生双斜杠
 
 ---
 

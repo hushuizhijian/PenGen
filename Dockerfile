@@ -8,6 +8,12 @@ FROM rust:1.75 AS builder
 
 WORKDIR /app
 
+# 安装 Rust 依赖在构建期需要的系统包（lance-encoding 依赖 protoc）
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    protobuf-compiler \
+    && rm -rf /var/lib/apt/lists/*
+
 # 先复制 Cargo 文件，利用 Docker 缓存层
 COPY Cargo.toml Cargo.lock ./
 COPY pengen-domain/Cargo.toml ./pengen-domain/
