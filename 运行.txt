@@ -1,0 +1,6 @@
+cargo run -p pengen-server
+
+cd "d:\trae project\29agent\PenGen\frontend"
+npm run dev
+
+F12，Console的报错

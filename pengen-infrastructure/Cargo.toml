@@ -1,0 +1,23 @@
+[package]
+name = "pengen-infrastructure"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+pengen-domain = { path = "../pengen-domain" }
+tokio.workspace = true
+async-trait.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "chrono", "uuid"] }
+reqwest = { version = "0.12", features = ["json", "stream"] }
+tokio-stream = "0.1"
+lancedb = "0.16"
+futures = "0.3"
+dotenvy = "0.15"
+pdf-extract = "0.9"
+zip = "2"
